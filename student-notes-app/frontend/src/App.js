@@ -1,65 +1,45 @@
-const { useState, useEffect } = React;
+const { useState } = React;
 
-function api(path, options = {}) {
+async function api(path, options = {}) {
   const token = localStorage.getItem('semzy-token');
-  return fetch(path, {
+  const response = await fetch(path, {
     ...options,
     headers: { ...(options.headers || {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
-  }).then(async response => {
-    const data = response.status === 204 ? null : await response.json();
-    if (!response.ok) throw new Error(data.error || 'Request failed');
-    return data;
   });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
 }
 
-function Login({ onAuth, switchMode }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+function Auth({ onAuth }) {
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState(''); const [email, setEmail] = useState('');
+  const [password, setPassword] = useState(''); const [error, setError] = useState('');
   async function submit(event) {
     event.preventDefault(); setError('');
-    try { const data = await api('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email,password}) }); onAuth(data); }
-    catch (err) { setError(err.message); }
+    try {
+      const data = await api(`/api/auth/${mode}`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,email,password}) });
+      localStorage.setItem('semzy-token', data.token); localStorage.setItem('semzy-user', JSON.stringify(data.user)); onAuth(data.user);
+    } catch (err) { setError(err.message); }
   }
-  return <div className="card auth"><h1>Welcome back</h1><p className="muted">Sign in to your SEMZY workspace.</p>{error && <p className="error">{error}</p>}<form onSubmit={submit}><label>Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /><label>Password</label><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} /><button type="submit">Sign in</button></form><p><button className="secondary" onClick={switchMode}>Create an account</button></p></div>;
+  return <main className="card auth"><div className="brand">SEM<span>ZY</span></div><h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1><p className="muted">Ask questions and explore current information from the web.</p>{error&&<p className="error">{error}</p>}<form onSubmit={submit}>{mode==='register'&&<><label>Name</label><input required value={name} onChange={e=>setName(e.target.value)}/></>}<label>Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/><label>Password</label><input type="password" minLength="6" required value={password} onChange={e=>setPassword(e.target.value)}/><button>{mode==='login'?'Sign in':'Register'}</button></form><p><button className="secondary" onClick={()=>{setError('');setMode(mode==='login'?'register':'login')}}>{mode==='login'?'Create an account':'I already have an account'}</button></p><p className="muted small">Demo accounts are stored in memory and reset when the server restarts.</p></main>;
 }
 
-function Register({ onAuth, switchMode }) {
-  const [name,setName] = useState(''); const [email,setEmail] = useState(''); const [password,setPassword] = useState(''); const [error,setError] = useState('');
-  async function submit(event) {
-    event.preventDefault(); setError('');
-    try { const data = await api('/api/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password})}); onAuth(data); }
-    catch(err){ setError(err.message); }
+function Assistant({ user, onLogout }) {
+  const [question,setQuestion]=useState(''); const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [messages,setMessages]=useState([]);
+  async function ask(event) {
+    event.preventDefault(); const text=question.trim(); if(!text||busy)return;
+    setQuestion('');setError('');setBusy(true);setMessages(prev=>[...prev,{role:'user',text}]);
+    try { const data=await api('/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text})}); setMessages(prev=>[...prev,{role:'assistant',text:data.answer,sources:data.sources,aiEnabled:data.aiEnabled}]); }
+    catch(err){setError(err.message);}
+    finally{setBusy(false);}
   }
-  return <div className="card auth"><h1>Create account</h1><p className="muted">Start turning readings into study notes.</p>{error && <p className="error">{error}</p>}<form onSubmit={submit}><label>Name</label><input required value={name} onChange={e=>setName(e.target.value)} /><label>Email</label><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} /><label>Password</label><input type="password" minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} /><button type="submit">Register</button></form><p><button className="secondary" onClick={switchMode}>Already have an account</button></p></div>;
-}
-
-function Upload({ onCreated }) {
-  const [title,setTitle] = useState(''); const [file,setFile] = useState(null); const [busy,setBusy] = useState(false); const [error,setError] = useState('');
-  async function submit(event) {
-    event.preventDefault(); if (!file) return setError('Choose a PDF or DOCX file'); setBusy(true); setError('');
-    const form = new FormData(); form.append('file',file); form.append('title',title);
-    try { const note=await api('/api/upload',{method:'POST',body:form}); onCreated(note); setTitle(''); setFile(null); event.target.reset(); }
-    catch(err){ setError(err.message); } finally { setBusy(false); }
-  }
-  return <div className="card"><h2>Add document</h2><p className="muted">Upload a PDF or DOCX (maximum 10 MB).</p>{error&&<p className="error">{error}</p>}<form onSubmit={submit}><label>Note title</label><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Optional" /><label>Document</label><input type="file" accept=".pdf,.docx,application/pdf" onChange={e=>setFile(e.target.files[0])}/><button disabled={busy}>{busy?'Generating…':'Generate study notes'}</button></form></div>;
-}
-
-function Dashboard({ user, onLogout }) {
-  const [notes,setNotes]=useState([]); const [tab,setTab]=useState('notes'); const [error,setError]=useState('');
-  async function load(){ try{setNotes(await api('/api/notes'));}catch(err){setError(err.message);} }
-  useEffect(load,[]);
-  async function remove(id){ if(!confirm('Delete this note?')) return; try{await api('/api/notes/'+id,{method:'DELETE'}); load();}catch(err){setError(err.message);} }
-  return <><header className="topbar"><div className="brand">SEM<span>ZY</span></div><div><span className="muted">{user.name}</span> <button className="secondary" onClick={onLogout}>Log out</button></div></header><main className="container"><div className="tabs"><button className={tab==='notes'?'active':''} onClick={()=>setTab('notes')}>My notes</button><button className={tab==='upload'?'active':''} onClick={()=>setTab('upload')}>Upload document</button></div>{error&&<p className="error">{error}</p>}<div className="grid">{tab==='upload'&&<Upload onCreated={note=>{setNotes(prev=>[note,...prev]);setTab('notes')}}/>}<section style={{gridColumn:'1/-1'}}><h1>My study notes</h1><div className="note-list">{notes.length===0&&<div className="card"><p className="muted">No notes yet. Upload a document to begin.</p></div>} {notes.map(note=>{const id=note.id||note._id; return <article className="card" key={id}><div className="note-head"><div><h2>{note.title}</h2><p className="muted">{note.sourceName}</p></div><button className="danger" onClick={()=>remove(id)}>Delete</button></div><h3>Summary</h3><ul>{(note.summary||[]).map((line,i)=><li key={i}>{line}</li>)}</ul><h3>Keywords</h3><div>{(note.keywords||[]).map(word=><span className="keyword" key={word}>{word}</span>)}</div></article>})}</div></section></div></main></>;
+  return <><header className="topbar"><div className="brand">SEM<span>ZY</span><small> WEB ASSISTANT</small></div><div className="account"><span className="muted">{user.name}</span> <button className="secondary" onClick={onLogout}>Log out</button></div></header><main className="container chat-wrap"><div className="intro"><div className="eyebrow">YOUR WEB-POWERED STUDY PARTNER</div><h1>What would you like to know?</h1><p className="muted">Ask a question. SEMZY searches the web and shows its sources.</p></div><section className="conversation">{messages.length===0&&<div className="empty card"><div className="spark">✦</div><h2>Ask anything to get started</h2><p className="muted">Try a question about a topic, recent development, or concept you are studying.</p><div className="suggestions">{['Explain how photosynthesis works','What are the latest discoveries about Mars?','How does compound interest work?'].map(q=><button className="suggestion" key={q} onClick={()=>setQuestion(q)}>{q} ↗</button>)}</div></div>}{messages.map((message,i)=><article className={`message ${message.role}`} key={i}><div className="role">{message.role==='user'?'YOU':'SEMZY'}</div><div className="message-text">{message.text}</div>{message.sources?.length>0&&<div className="sources"><h3>Sources</h3>{message.sources.map((s,n)=><a className="source" key={s.url} href={s.url} target="_blank" rel="noopener noreferrer"><span className="source-number">{n+1}</span><span><strong>{s.title}</strong><small>{s.url}</small></span><span>↗</span></a>)}</div>}</article>)}{busy&&<div className="message assistant"><div className="role">SEMZY</div><div className="message-text">Searching the web and preparing an answer…</div></div>}{error&&<p className="error">{error}</p>}</section><form className="ask-form" onSubmit={ask}><textarea rows="2" maxLength="1000" required placeholder="Ask a question…" value={question} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.currentTarget.form.requestSubmit()}}}/><button disabled={busy||!question.trim()}>{busy?'Searching…':'Ask SEMZY'} <span>↑</span></button></form><p className="disclaimer">AI can make mistakes. Check the linked sources, especially for important decisions.</p></main></>;
 }
 
 function App(){
-  const [user,setUser]=useState(()=>JSON.parse(localStorage.getItem('semzy-user')||'null'));
-  const [mode,setMode]=useState('login');
-  function onAuth(data){localStorage.setItem('semzy-token',data.token);localStorage.setItem('semzy-user',JSON.stringify(data.user));setUser(data.user);}
-  function logout(){localStorage.removeItem('semzy-token');localStorage.removeItem('semzy-user');setUser(null);}
-  if(!user){return mode==='login'?<Login onAuth={onAuth} switchMode={()=>setMode('register')}/>:<Register onAuth={onAuth} switchMode={()=>setMode('login')}/>}
-  return <Dashboard user={user} onLogout={logout}/>;
+  const [user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem('semzy-user')||'null')}catch{return null}});
+  function logout(){localStorage.removeItem('semzy-token');localStorage.removeItem('semzy-user');setUser(null)}
+  return user?<Assistant user={user} onLogout={logout}/>:<Auth onAuth={setUser}/>;
 }
-
 ReactDOM.createRoot(document.getElementById('root')).render(<App/>);

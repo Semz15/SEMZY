@@ -3,40 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SEMZY — Student Notes</title>
+  <meta name="theme-color" content="#f7f8fc" />
+  <title>SEMZY — Web Assistant</title>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
-    :root { --navy:#17233c; --blue:#526fe8; --pale:#eef3ff; --line:#dfe5ef; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; color:#17233c; background:#f7f9fc; }
-    button,input { font:inherit; }
-    .topbar { height:68px; display:flex; align-items:center; justify-content:space-between; padding:0 5%; background:white; border-bottom:1px solid var(--line); }
-    .brand { font-size:24px; font-weight:800; letter-spacing:1px; color:var(--navy); }
-    .brand span { color:var(--blue); }
-    .container { max-width:1100px; margin:32px auto; padding:0 20px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:20px; }
-    .card { background:white; border:1px solid var(--line); border-radius:14px; padding:22px; box-shadow:0 8px 24px rgba(35,51,84,.06); }
-    .auth { max-width:440px; margin:80px auto; }
-    h1,h2,h3,p { margin-top:0; }
-    input { width:100%; padding:12px 14px; border:1px solid #ccd5e5; border-radius:8px; margin:7px 0 14px; }
-    button { border:0; border-radius:8px; background:var(--blue); color:white; padding:11px 16px; cursor:pointer; }
-    button.secondary { background:#edf1f7; color:var(--navy); }
-    button.danger { background:#b83d50; }
-    .muted { color:#69758b; }
-    .tabs { display:flex; gap:8px; margin-bottom:18px; }
-    .tabs button { background:#edf1f7; color:var(--navy); }
-    .tabs button.active { background:var(--blue); color:white; }
-    .keyword { display:inline-block; margin:4px 6px 4px 0; padding:5px 9px; border-radius:999px; background:var(--pale); color:#4057b5; font-size:13px; }
-    .note-list { display:grid; gap:14px; }
-    .note-head { display:flex; justify-content:space-between; gap:12px; }
-    ul { padding-left:20px; line-height:1.55; }
-    .error { color:#b83d50; margin:8px 0; }
+    :root{--ink:#17233c;--blue:#566fe8;--line:#e2e6ef;--muted:#758097}*{box-sizing:border-box}body{margin:0;background:#f7f8fc;color:var(--ink);font-family:Inter,Segoe UI,Arial,sans-serif}button,input,textarea{font:inherit}.topbar{height:68px;padding:0 max(calc((100vw - 1060px)/2),24px);background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.brand{font-weight:850;font-size:23px;letter-spacing:1px}.brand span{color:var(--blue)}.brand small{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-left:12px}.account{display:flex;align-items:center;gap:12px}.container{max-width:850px;padding:0 20px;margin:40px auto}.chat-wrap{max-width:800px}.intro{text-align:center;margin:10px 0 32px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--blue)}h1{font-size:32px;margin:10px 0}h2{font-size:20px}.muted{color:var(--muted)}.card,.message{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(27,42,76,.045)}.auth{max-width:440px;margin:80px auto;padding:30px}.auth h1{font-size:27px;margin-top:30px}label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}input,textarea{width:100%;border:1px solid #d5dbea;border-radius:10px;padding:12px 14px;outline:none}input:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #566fe81c}button{border:0;border-radius:9px;padding:11px 16px;background:var(--blue);color:white;cursor:pointer;font-weight:600}button:disabled{opacity:.55;cursor:default}.secondary{background:#eef1f7;color:var(--ink)}.auth form button{margin-top:8px}.small{font-size:12px}.error{color:#b72f48}.conversation{min-height:290px}.empty{text-align:center;padding:35px 24px}.spark{font-size:28px;color:var(--blue)}.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}.suggestion{background:#f4f6fb;color:#455474;font-weight:500;font-size:13px;border:1px solid var(--line)}.message{padding:20px;margin:14px 0}.message.user{background:#f0f3ff}.role{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--blue);margin-bottom:10px}.message-text{line-height:1.65;white-space:pre-wrap}.sources{border-top:1px solid var(--line);margin-top:18px;padding-top:12px}.sources h3{font-size:14px}.source{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;padding:10px 0;border-top:1px solid #f0f1f5}.source:hover strong{color:var(--blue)}.source-number{background:#edf0ff;color:#465dc6;border-radius:6px;padding:5px 8px;font-size:12px}.source strong,.source small{display:block}.source small{color:var(--muted);font-size:11px;margin-top:4px;overflow-wrap:anywhere}.source>span:nth-child(2){flex:1}.ask-form{display:flex;align-items:flex-end;gap:10px;padding:10px;background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 22px #1b2a4c0a;position:sticky;bottom:15px}.ask-form textarea{resize:vertical;min-height:48px;max-height:160px;border:0;box-shadow:none}.ask-form button{white-space:nowrap}.disclaimer{text-align:center;color:var(--muted);font-size:11px}.role+ .message-text{}.empty p{line-height:1.5}@media(max-width:600px){.topbar{padding:0 16px}.brand small{display:none}.container{margin:25px auto}.intro h1{font-size:27px}.ask-form{align-items:stretch;flex-direction:column}.ask-form button{align-self:flex-end}.suggestions{flex-direction:column}}
   </style>
 </head>
-<body>
-  <div id="root"></div>
-  <script type="text/babel" src="/src/App.js"></script>
-</body>
+<body><div id="root"></div><script type="text/babel" src="/src/App.js"></script></body>
 </html>
