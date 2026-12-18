@@ -1,8 +1,12 @@
 {
   "name": "semzy-demo",
   "private": true,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "start": "cd backend && npm start",
+    "start": "npm --prefix backend start",
+    "build": "npm --prefix backend ci --omit=dev",
     "install-backend": "cd backend && npm install",
     "dev": "cd backend && npm run dev"
   }

@@ -39,7 +39,7 @@ Environment variables:
 
 ## Deploy to Railway
 
-1. Create a Railway project from this GitHub repository and set the service root directory to `student-notes-app/backend`. The `railway.json` file configures the production start command and health check.
+1. Create a Railway project from this GitHub repository and set the app service root directory to `student-notes-app`. Its Railway config installs backend dependencies, starts the backend, and includes the frontend files.
 2. Add a Railway PostgreSQL service and set the app service's `DATABASE_URL` to the PostgreSQL service's private connection URL. The app creates its tables and configured admin account on first startup.
 3. Add a Railway volume mounted at `/data`, and set `DATA_DIR=/data` so uploaded vault files survive deploys and restarts.
 4. Configure `JWT_SECRET` with a randomly generated value, `ADMIN_EMAIL`, and a unique `ADMIN_PASSWORD` in Railway's Variables panel. Add `OPENAI_API_KEY` if AI-generated summaries, lessons, tests, and answers are desired.
