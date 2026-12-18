@@ -1,0 +1,3 @@
+node_modules/
+student-notes-app/backend/data/
+student-notes-app/backend/.env
